@@ -67,8 +67,8 @@
 	<!-- /wp:group -->
 	<!-- wp:buttons {"layout":{"type":"flex","justifyContent":"center"},"className":"reveal"} -->
 	<div class="wp-block-buttons reveal">
-		<!-- wp:button {"className":"is-style-blue"} --><div class="wp-block-button is-style-blue"><a class="wp-block-button__link wp-element-button" href="/inscripciones/">Agendar Adultos</a></div><!-- /wp:button -->
-		<!-- wp:button {"className":"is-style-blue"} --><div class="wp-block-button is-style-blue"><a class="wp-block-button__link wp-element-button" href="/inscripciones/">Agendar Kids</a></div><!-- /wp:button -->
+		<!-- wp:button {"className":"is-style-blue"} --><div class="wp-block-button is-style-blue"><a class="wp-block-button__link wp-element-button" href="/inscripciones/?plan=trial&amp;group=adult">Agendar Adultos</a></div><!-- /wp:button -->
+		<!-- wp:button {"className":"is-style-blue"} --><div class="wp-block-button is-style-blue"><a class="wp-block-button__link wp-element-button" href="/inscripciones/?plan=trial&amp;group=kids">Agendar Kids</a></div><!-- /wp:button -->
 	</div>
 	<!-- /wp:buttons -->
 </section>

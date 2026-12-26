@@ -13,6 +13,7 @@ declare( strict_types=1 );
 namespace Pura\Core\Admin;
 
 use Pura\Core\Mailer;
+use Pura\Core\Schedule;
 use Pura\Core\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -98,7 +99,8 @@ final class Settings_Page {
 			'horarios'       => array(
 				'title'  => __( 'Horarios', 'pura' ),
 				'fields' => array(
-					'schedule' => array( 'schedule', __( 'Clases', 'pura' ), __( 'Una clase por línea: grupo | día | inicio | fin. Grupo: adult o kids.', 'pura' ) ),
+					'schedule'     => array( 'schedule', __( 'Clases', 'pura' ), __( 'Una clase por línea: grupo | día | inicio | fin. Grupo: adult o kids.', 'pura' ) ),
+					'closed_dates' => array( 'textarea', __( 'Días sin clase', 'pura' ), __( 'Vacaciones y días festivos, una fecha por línea en formato AAAA-MM-DD (p. ej. 2027-01-01). No se ofrecen ni se aceptan para clases de prueba.', 'pura' ) ),
 				),
 			),
 			'clase_prueba'   => array(
@@ -326,6 +328,8 @@ final class Settings_Page {
 			} elseif ( 'privacy_updated' === $key ) {
 				$date        = sanitize_text_field( (string) $raw );
 				$out[ $key ] = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ? $date : (string) $current[ $key ];
+			} elseif ( 'closed_dates' === $key ) {
+				$out[ $key ] = implode( "\n", Schedule::parse_dates( (string) $raw ) );
 			} elseif ( in_array( $key, array( 'tagline', 'legal_address', 'trial_location', 'trial_instructions' ), true ) ) {
 				$out[ $key ] = sanitize_textarea_field( (string) $raw );
 			} elseif ( 'whatsapp_number' === $key ) {

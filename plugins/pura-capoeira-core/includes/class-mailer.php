@@ -193,20 +193,9 @@ final class Mailer {
 	 * "17:30 a 19:30" when the group trains on that ISO weekday (1 = Monday), else ''.
 	 */
 	private static function class_time_for( string $group, int $weekday ): string {
-		$names = array(
-			1 => 'lunes',
-			'martes',
-			'miercoles',
-			'jueves',
-			'viernes',
-			'sabado',
-			'domingo',
-		);
-		$day   = $names[ $weekday ] ?? '';
-
-		foreach ( self::schedule_rows( $group ) as $row ) {
-			if ( self::normalize_day( (string) ( $row['day'] ?? '' ) ) === $day ) {
-				return (string) ( $row['start'] ?? '' ) . ' a ' . (string) ( $row['end'] ?? '' );
+		foreach ( Schedule::classes( $group ) as $row ) {
+			if ( $row['weekday'] === $weekday ) {
+				return $row['start'] . ' a ' . $row['end'];
 			}
 		}
 
@@ -218,37 +207,11 @@ final class Mailer {
 	 */
 	private static function schedule_lines( string $group ): array {
 		$lines = array();
-		foreach ( self::schedule_rows( $group ) as $row ) {
+		foreach ( Schedule::rows( $group ) as $row ) {
 			$lines[] = trim( (string) ( $row['day'] ?? '' ) . ' ' . (string) ( $row['start'] ?? '' ) . ' a ' . (string) ( $row['end'] ?? '' ) );
 		}
 
 		return $lines;
-	}
-
-	/**
-	 * @return array<int, array{group?:string,day?:string,start?:string,end?:string}>
-	 */
-	private static function schedule_rows( string $group ): array {
-		$rows = Settings::get( 'schedule', array() );
-
-		return array_values( array_filter( is_array( $rows ) ? $rows : array(), static fn ( $row ) => is_array( $row ) && ( $row['group'] ?? '' ) === $group ) );
-	}
-
-	/**
-	 * Lower-case, trimmed, accents dropped: "Miércoles " → "miercoles", so schedule rows typed
-	 * either way match the weekday names above.
-	 */
-	private static function normalize_day( string $day ): string {
-		return strtr(
-			mb_strtolower( trim( $day ) ),
-			array(
-				'á' => 'a',
-				'é' => 'e',
-				'í' => 'i',
-				'ó' => 'o',
-				'ú' => 'u',
-			)
-		);
 	}
 
 	/**

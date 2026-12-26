@@ -17,6 +17,7 @@ use Pura\Core\Data\Student_Repository;
 use Pura\Core\Inscription_Checkout;
 use Pura\Core\Mailer;
 use Pura\Core\Pricing;
+use Pura\Core\Schedule;
 use Pura\Core\Settings;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -210,6 +211,10 @@ final class Inscriptions_Controller extends Base_Controller {
 				'address'         => 'Escribe tu dirección.',
 				'dob'             => 'Indica la fecha de nacimiento.',
 			);
+			// The address is only needed to enroll; a trial class does not ask for it.
+			if ( 'trial' === $plan_id ) {
+				unset( $required['address'] );
+			}
 			foreach ( $required as $field => $message ) {
 				if ( '' === trim( $profile[ $field ] ) ) {
 					return $this->error( $message, 400 );
@@ -244,9 +249,9 @@ final class Inscriptions_Controller extends Base_Controller {
 			if ( ! $this->valid_date( $trial_date ) ) {
 				return $this->error( 'Elige la fecha de tu clase de prueba.', 400 );
 			}
-			$today = ( new \DateTimeImmutable( 'today', wp_timezone() ) )->format( 'Y-m-d' );
-			if ( $trial_date < $today ) {
-				return $this->error( 'La fecha de la clase de prueba no puede ser anterior a hoy.', 400 );
+			$date_error = Schedule::trial_date_error( $trial_date, $group, new \DateTimeImmutable( 'now', wp_timezone() ) );
+			if ( '' !== $date_error ) {
+				return $this->error( $date_error, 400 );
 			}
 		}
 

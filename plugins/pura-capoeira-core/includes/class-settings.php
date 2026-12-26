@@ -90,6 +90,9 @@ final class Settings {
 				),
 			),
 
+			// Días sin clase (Y-m-d, one per line): never offered nor accepted for a trial class.
+			'closed_dates'          => '',
+
 			// Clase de prueba: confirmation mail to the student and the thank-you page.
 			'trial_thanks_page_id'  => 0,
 			'trial_location'        => "Academia Pura Capoeira\nSan Jerónimo 503, Tlaltenango\n62170 Cuernavaca, Morelos",

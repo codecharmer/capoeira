@@ -51,18 +51,13 @@ add_action( 'wp_enqueue_scripts', 'pura_theme_enqueue_consent_script' );
 function pura_theme_consent_markup(): void {
 	$privacy_url = pura_theme_privacy_url();
 	?>
-	<div id="pura-consent" class="consent" role="region" aria-labelledby="pura-consent-title" tabindex="-1" hidden data-consent-root>
+	<div id="pura-consent" class="consent" role="region" aria-label="<?php esc_attr_e( 'Aviso de cookies', 'pura' ); ?>" tabindex="-1" hidden data-consent-root>
 		<div class="consent__inner">
-			<div class="consent__text">
-				<p id="pura-consent-title" class="consent__title"><?php esc_html_e( 'Cookies', 'pura' ); ?></p>
-				<p class="consent__desc">
-					<?php esc_html_e( 'Este sitio no usa cookies de analítica ni publicidad. Solo guarda lo necesario para funcionar: tu sesión si entras a Mi cuenta y el carrito de la tienda en tu navegador.', 'pura' ); ?>
-					<a href="<?php echo esc_url( $privacy_url ); ?>"><?php esc_html_e( 'Aviso de Privacidad', 'pura' ); ?></a>
-				</p>
-			</div>
-			<div class="consent__actions">
-				<button type="button" class="btn btn--primary" data-consent-accept><?php esc_html_e( 'Entendido', 'pura' ); ?></button>
-			</div>
+			<p class="consent__desc">
+				<?php esc_html_e( 'Solo guardamos tu sesión y tu carrito, sin publicidad.', 'pura' ); ?>
+				<a href="<?php echo esc_url( $privacy_url ); ?>"><?php esc_html_e( 'Aviso de Privacidad', 'pura' ); ?></a>
+			</p>
+			<button type="button" class="consent__accept" data-consent-accept><?php esc_html_e( 'Entendido', 'pura' ); ?></button>
 		</div>
 	</div>
 	<?php
