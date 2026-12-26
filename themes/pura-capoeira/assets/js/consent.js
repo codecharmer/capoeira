@@ -29,20 +29,40 @@
 	const root = document.querySelector( '[data-consent-root]' );
 	const acceptBtn = root && root.querySelector( '[data-consent-accept]' );
 
+	let hideTimer = 0;
+
+	// The booking bar sits on top of the notice (see .booking-bar in theme.css).
+	function publishHeight( open ) {
+		document.documentElement.style.setProperty(
+			'--consent-height',
+			open ? root.offsetHeight + 'px' : '0px'
+		);
+	}
+
 	function hide() {
-		if ( root ) {
-			root.hidden = true;
-			root.classList.remove( 'is-open' );
+		if ( ! root ) {
+			return;
 		}
+		root.classList.remove( 'is-open' );
+		publishHeight( false );
+		// Out of the page once it has slid away. show() cancels this if it comes back first.
+		window.clearTimeout( hideTimer );
+		hideTimer = window.setTimeout( () => {
+			root.hidden = true;
+		}, 350 );
 	}
 
 	function show( focus ) {
 		if ( ! root ) {
 			return;
 		}
+		window.clearTimeout( hideTimer );
 		root.hidden = false;
 		// Next frame so the transition runs from the hidden state.
-		window.requestAnimationFrame( () => root.classList.add( 'is-open' ) );
+		window.requestAnimationFrame( () => {
+			root.classList.add( 'is-open' );
+			publishHeight( true );
+		} );
 		if ( focus ) {
 			root.focus( { preventScroll: true } );
 		}
@@ -74,6 +94,11 @@
 		root.addEventListener( 'keydown', ( e ) => {
 			if ( e.key === 'Escape' ) {
 				hide();
+			}
+		} );
+		window.addEventListener( 'resize', () => {
+			if ( root.classList.contains( 'is-open' ) ) {
+				publishHeight( true );
 			}
 		} );
 		if ( ! acknowledged() ) {

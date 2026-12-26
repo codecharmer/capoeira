@@ -1284,7 +1284,7 @@ p { margin: 0 0 1rem; font-size: 1.5rem; }
   display: flex;
   align-items: flex-start;
   gap: 0.6rem;
-  margin-top: 1.25rem;
+  margin-top: 1rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--border);
   color: var(--text-2);
@@ -1293,11 +1293,6 @@ p { margin: 0 0 1rem; font-size: 1.5rem; }
 .inscription-addon input {
   margin-top: 0.2rem;
   accent-color: var(--yellow);
-}
-.inscription-trial-date {
-  margin-top: 1.25rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border);
 }
 .form-grid {
   display: grid;
@@ -1379,7 +1374,7 @@ p { margin: 0 0 1rem; font-size: 1.5rem; }
   opacity: 0;
   cursor: pointer;
 }
-.day-option span {
+.day-option > span {
   display: inline-flex;
   padding: 0.7rem 1.15rem;
   border: 1px solid var(--border);
@@ -1392,7 +1387,7 @@ p { margin: 0 0 1rem; font-size: 1.5rem; }
   color: var(--text-2);
   transition: border-color .2s ease, color .2s ease, background .2s ease;
 }
-.day-option:hover span { border-color: var(--muted); color: var(--text); }
+.day-option:hover > span { border-color: var(--muted); color: var(--text); }
 .day-option input:checked + span {
   border-color: var(--yellow);
   color: var(--yellow);
@@ -1620,7 +1615,7 @@ p { margin: 0 0 1rem; font-size: 1.5rem; }
   color: var(--text-2);
 }
 @media (max-width: 600px) {
-  .mode-options {
+  .mode-options:not(.mode-options--group) {
     grid-template-columns: 1fr;
   }
   .form-grid {
@@ -1882,46 +1877,47 @@ p.is-style-muted { color: var(--text-2); }
   .footer-bottom { flex-direction: column; gap: 0.5rem; }
 }
 
-/* --- Consent banner --- */
+/* --- Cookie notice: a slim bar, so it never covers the booking buttons --- */
 .consent {
   position: fixed;
   inset: auto 0 0 0;
   z-index: 90;
-  padding: 1rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-2);
   transform: translateY(100%);
   opacity: 0;
-  transition: transform 0.35s ease, opacity 0.35s ease;
+  transition: transform .32s var(--ease-out), opacity .32s ease;
 }
 .consent.is-open { transform: translateY(0); opacity: 1; }
 .consent[hidden] { display: none; }
 .consent:focus { outline: none; }
 .consent__inner {
-  max-width: 1100px;
+  max-width: var(--container);
   margin: 0 auto;
-  background: var(--bg-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1.25rem 1.5rem;
-  display: grid;
+  padding: 0.6rem clamp(1rem, 4vw, 3rem) calc(0.6rem + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 1rem;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
 }
-.consent__title {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--yellow);
-  margin: 0 0 0.35rem;
-}
-.consent__desc { margin: 0; color: var(--text-2); font-size: 1rem; }
+.consent__desc { margin: 0; color: var(--text-2); font-size: 0.9rem; line-height: 1.4; }
 .consent__desc a { color: var(--text); text-decoration: underline; text-underline-offset: 0.2em; }
-.consent__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
-.consent__actions .btn { padding: 0.7rem 1.2rem; font-size: 0.9rem; }
-@media (prefers-reduced-motion: reduce) {
-  .consent { transition: none; }
+.consent__accept {
+  flex: none;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--text-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .2s ease, color .2s ease, scale .35s var(--ease-spring);
 }
-
+.consent__accept:hover { border-color: var(--yellow); color: var(--yellow); }
+.consent__accept:active { scale: 0.95; transition-duration: .08s; }
 
 /* --- Inscription form: privacy acceptance --- */
 .inscription-privacy {
@@ -2048,4 +2044,230 @@ p.is-style-muted { color: var(--text-2); }
 .status-pill--expired { opacity: 0.6; }
 @media (max-width: 640px) {
   .account-card .form-grid { grid-template-columns: 1fr; }
+}
+
+/* =========================================================
+   Booking path: trial class first, and motion that answers the visitor.
+   Transitions only (never keyframes for state), so changing your mind half-way reverses at once.
+   ========================================================= */
+:root {
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- Press: shrink under the finger, spring back on release ---
+   `scale` is separate from `transform`, so it adds to the hover lift instead of replacing it. */
+.btn,
+.wp-block-button__link {
+  transition: transform .2s ease, scale .35s var(--ease-spring), background .2s ease, color .2s ease, border-color .2s ease;
+}
+.plan-card__body { transition: border-color .2s ease, transform .2s ease, background .2s ease, scale .35s var(--ease-spring); }
+.mode-option { transition: border-color .2s ease, background .2s ease, scale .35s var(--ease-spring); }
+.day-option > span { transition: border-color .2s ease, color .2s ease, background .2s ease, scale .35s var(--ease-spring); }
+.btn:active,
+.wp-block-button__link:active,
+.day-option:active > span { scale: 0.95; transition-duration: .08s; }
+.plan-card:active .plan-card__body,
+.mode-option:active { scale: 0.98; transition-duration: .08s; }
+
+/* --- Expander: opens from where it already is, whatever its height --- */
+.expander {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows .32s var(--ease-out), visibility .32s;
+}
+.expander.is-open { grid-template-rows: 1fr; visibility: visible; }
+.expander__inner { min-height: 0; overflow: hidden; }
+.is-arriving .expander { transition: none; }
+
+/* --- Adult / kids: one highlight slides between the two options --- */
+.mode-options--group { position: relative; }
+.mode-options__glider { display: none; }
+.mode-options--group.has-glider .mode-options__glider {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 1px solid var(--yellow);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 0 1px var(--yellow) inset;
+  pointer-events: none;
+}
+.mode-options__glider.is-ready { transition: transform .32s var(--ease-out), width .32s var(--ease-out), height .32s var(--ease-out); }
+.mode-options--group.has-glider .mode-option:has(input:checked) { border-color: var(--border); background: var(--bg-2); }
+.mode-options--group .mode-option:has(input:focus-visible) { outline: 2px solid var(--yellow); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .mode-options--group .mode-option { padding: 0.9rem; gap: 0.5rem; }
+  .mode-options--group .mode-option__title { font-size: 1.05rem; line-height: 1.25; }
+}
+
+/* --- Trial class: a card that opens to show the class days --- */
+.plan-trial {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.plan-trial:hover { border-color: var(--muted); }
+.plan-trial:has(input[name="plan"]:checked) {
+  border-color: var(--yellow);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--yellow) inset;
+}
+.plan-trial .plan-card .plan-card__body,
+.plan-trial .plan-card:hover .plan-card__body,
+.plan-trial .plan-card input:checked + .plan-card__body {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+.plan-trial .plan-card input:focus-visible + .plan-card__body { border-color: var(--yellow); }
+.trial-days { border: 0; margin: 0; padding: 0 1.25rem 1.25rem; min-width: 0; }
+.trial-days legend {
+  padding: 0;
+  margin-bottom: 0.75rem;
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+}
+.trial-days__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 0.6rem;
+}
+.trial-days__options[hidden] { display: none; }
+.trial-days__group { margin-left: .5rem; color: var(--yellow); }
+.trial-days__options .day-option > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  height: 100%;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.trial-days__options .day-option input:checked + span { background: var(--yellow); border-color: var(--yellow); color: var(--bg); }
+.day-option__weekday { font-size: 0.85rem; }
+.day-option__weekday::first-letter { text-transform: uppercase; }
+.day-option__date { font-family: var(--font-body); font-size: 1.15rem; font-weight: 600; line-height: 1.2; color: var(--text); }
+.day-option__time { font-size: 0.85rem; }
+.trial-days__options .day-option input:checked + span .day-option__date { color: var(--bg); }
+.plan-more {
+  display: inline-flex;
+  margin-top: 1rem;
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+.plan-more[hidden] { display: none; }
+.plan-more:hover { color: var(--yellow); }
+.plan-more:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; }
+.expander .plan-grid { padding-top: 1rem; }
+/* Five packages: three, then two that fill the row. */
+@media (min-width: 760px) {
+  .expander .plan-grid { grid-template-columns: repeat(6, 1fr); }
+  .expander .plan-card { grid-column: span 2; }
+  .expander .plan-card:nth-last-child(2):nth-child(3n + 1),
+  .expander .plan-card:nth-last-child(2):nth-child(3n + 1) + .plan-card { grid-column: span 3; }
+}
+
+/* --- Booking bar (phones and tablets, where the header has no button) --- */
+.booking-bar { display: none; }
+@media (max-width: 899px) {
+  .booking-bar {
+    position: fixed;
+    inset: auto 0 var(--consent-height, 0px) 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 1rem;
+    /* Room for the home indicator, unless the cookie notice is already below. */
+    padding-bottom: calc(0.6rem + max(0px, env(safe-area-inset-bottom, 0px) - var(--consent-height, 0px)));
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    transform: translateY(110%);
+    visibility: hidden;
+    transition: transform .32s var(--ease-out), bottom .32s var(--ease-out), visibility .32s;
+  }
+  .booking-bar.is-visible { transform: none; visibility: visible; }
+  .booking-bar__text { margin: 0; font-size: 0.95rem; line-height: 1.3; color: var(--text-2); }
+  .booking-bar__text strong { display: block; font-family: var(--font-mono); font-size: 1.1rem; color: var(--text); }
+  .booking-bar .btn { padding: 0.8rem 1.4rem; font-size: 0.95rem; letter-spacing: 0.12em; }
+  body:has(.booking-bar) .site-footer { padding-bottom: 6rem; }
+}
+/* --- Home hero: the booking buttons come before the long text --- */
+@media (min-width: 900px) {
+  /* Beside the headline, not at the end of the text: on a laptop that is below the fold. */
+  .hero .hero__inner { align-items: center; }
+}
+@media (max-width: 899px) {
+  .hero.wp-block-cover { padding-top: 7.5rem; }
+  .hero .hero__inner { display: flex; flex-direction: column; gap: 0; }
+  .hero .hero__inner > .wp-block-group:not(.hero-logo-wrap),
+  .hero .hero-logo-wrap { display: contents; }
+  /* The header already shows the logo; the crest sits with the text so the button is on the first screen. */
+  .hero .hero-logos { order: 3; margin-block: 1.5rem 0; }
+  .hero .hero-logos img { max-width: 96px; }
+  .hero .hero__sub { margin-block: 1rem 0; }
+  .hero .hero__support { order: 2; }
+  .hero .hero__meta { order: 4; margin-top: 1rem; }
+  .hero .hero__ctas,
+  .hero .hero__whatsapp { order: 1; }
+  .hero .hero__ctas { margin-top: 1.5rem; }
+  .hero .overline { font-size: .8rem; line-height: 1.5; letter-spacing: .14em; }
+  .hero .hero__ctas .wp-block-button__link,
+  .hero .hero__whatsapp { font-size: .9rem; letter-spacing: .04em; }
+  .hero .hero__whatsapp { align-self: flex-start; margin-bottom: 2rem; }
+}
+
+/* The header is fixed: whatever the page scrolls to must stop below it. */
+.inscription-block,
+.plan-trial,
+.inscription-form :is(input, select, .day-option) { scroll-margin-top: 9rem; }
+
+/* --- Submit: the arrow turns into the spinner --- */
+.btn-morph { position: relative; width: 1.1em; height: 1.1em; flex: none; }
+.btn .btn-morph svg { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .2s ease, transform .3s var(--ease-out); }
+.btn .btn-morph__spinner { opacity: 0; transform: scale(0.4); }
+.btn.is-busy .btn-morph__arrow { opacity: 0; transform: translateX(0.5em) scale(0.4); }
+.btn.is-busy .btn-morph__spinner { opacity: 1; transform: none; }
+.btn.is-busy .btn-morph__spinner circle { transform-origin: center; animation: pura-spin .8s linear infinite; }
+.btn.is-busy { cursor: progress; }
+@keyframes pura-spin { to { transform: rotate(1turn); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

@@ -26,12 +26,31 @@ $pura_config   = array(
 	'currency'     => $pura_currency,
 	'addon_amount' => $pura_addon,
 	'plans'        => $pura_plans,
+	'schedule'     => function_exists( 'pura_trial_schedule' ) ? pura_trial_schedule() : null,
 );
 $pura_uid      = wp_unique_id( 'pura-ins-' );
 $pura_text     = static fn ( string $key, string $default ) => (string) ( $attributes[ $key ] ?? $default );
 
 $pura_money = static function ( float $pesos ) use ( $pura_currency ): string {
 	return pura_format_pesos( $pesos ) . ' ' . $pura_currency;
+};
+
+// The trial class has its own card: it opens to show the class days.
+$pura_is_trial    = static fn ( array $plan ): bool => 'trial' === $plan['id'];
+$pura_trial_plans = array_filter( $pura_plans['adult'], $pura_is_trial );
+$pura_other_plans = array_filter( $pura_plans['adult'], static fn ( array $plan ): bool => ! $pura_is_trial( $plan ) );
+
+$pura_plan_card = static function ( array $plan ) use ( $pura_money ): void {
+	?>
+	<label class="plan-card">
+		<input type="radio" name="plan" value="<?php echo esc_attr( $plan['id'] ); ?>" data-amount="<?php echo esc_attr( (string) $plan['amount'] ); ?>" data-allow-addon="<?php echo $plan['allow_addon'] ? '1' : '0'; ?>" required />
+		<span class="plan-card__body">
+			<span class="plan-card__title"><?php echo esc_html( $plan['label'] ); ?></span>
+			<span class="plan-card__price" data-plan-price="<?php echo esc_attr( $plan['id'] ); ?>"><?php echo esc_html( $pura_money( (float) $plan['amount'] ) ); ?></span>
+			<span class="plan-card__note" data-plan-note="<?php echo esc_attr( $plan['id'] ); ?>"><?php echo esc_html( $plan['note'] ); ?></span>
+		</span>
+	</label>
+	<?php
 };
 
 $pura_account_url = function_exists( 'pura_account_url' ) ? pura_account_url() : home_url( '/cuenta/' );
@@ -70,9 +89,10 @@ $wrapper = get_block_wrapper_attributes( array( 'class' => 'inscription-layout' 
 			</div>
 		</fieldset>
 
-		<fieldset class="inscription-block inscription-mode">
+		<fieldset class="inscription-block inscription-mode" data-inscription-group>
 			<legend><?php esc_html_e( '¿Quién se inscribe?', 'pura' ); ?></legend>
-			<div class="mode-options">
+			<div class="mode-options mode-options--group" data-inscription-group-options>
+				<span class="mode-options__glider" aria-hidden="true" data-inscription-glider></span>
 				<label class="mode-option">
 					<input type="radio" name="inscription_group" value="adult" checked />
 					<span class="mode-option__body">
@@ -92,26 +112,39 @@ $wrapper = get_block_wrapper_attributes( array( 'class' => 'inscription-layout' 
 
 		<fieldset class="inscription-block">
 			<legend><?php esc_html_e( '1. Elige tu paquete', 'pura' ); ?></legend>
-			<div class="plan-grid">
-				<?php foreach ( $pura_plans['adult'] as $pura_i => $pura_plan ) : ?>
-					<label class="plan-card">
-						<input type="radio" name="plan" value="<?php echo esc_attr( $pura_plan['id'] ); ?>" data-amount="<?php echo esc_attr( (string) $pura_plan['amount'] ); ?>" data-allow-addon="<?php echo $pura_plan['allow_addon'] ? '1' : '0'; ?>" <?php echo 0 === $pura_i ? 'required' : ''; ?> />
-						<span class="plan-card__body">
-							<span class="plan-card__title"><?php echo esc_html( $pura_plan['label'] ); ?></span>
-							<span class="plan-card__price" data-plan-price="<?php echo esc_attr( $pura_plan['id'] ); ?>"><?php echo esc_html( $pura_money( (float) $pura_plan['amount'] ) ); ?></span>
-							<span class="plan-card__note" data-plan-note="<?php echo esc_attr( $pura_plan['id'] ); ?>"><?php echo esc_html( $pura_plan['note'] ); ?></span>
-						</span>
-					</label>
-				<?php endforeach; ?>
+			<?php foreach ( $pura_trial_plans as $pura_plan ) : ?>
+				<div class="plan-trial">
+					<?php $pura_plan_card( $pura_plan ); ?>
+					<div class="expander" data-inscription-trial>
+						<div class="expander__inner">
+							<fieldset class="trial-days" data-inscription-trial-fields disabled>
+								<legend><?php esc_html_e( '¿Qué día vienes? *', 'pura' ); ?> <span class="trial-days__group" data-inscription-trial-group></span></legend>
+								<div class="day-options trial-days__options" data-inscription-trial-days></div>
+								<label class="field" data-inscription-trial-fallback hidden>
+									<span><?php esc_html_e( 'Fecha de tu clase de prueba *', 'pura' ); ?></span>
+									<input type="date" name="trial_date" required disabled data-inscription-trial-input />
+								</label>
+							</fieldset>
+						</div>
+					</div>
+				</div>
+			<?php endforeach; ?>
+			<button type="button" class="plan-more" data-inscription-more aria-expanded="true" aria-controls="<?php echo esc_attr( $pura_uid ); ?>-plans" hidden><?php esc_html_e( 'Ver los otros paquetes', 'pura' ); ?></button>
+			<div class="expander is-open" id="<?php echo esc_attr( $pura_uid ); ?>-plans" data-inscription-others>
+				<div class="expander__inner">
+					<div class="plan-grid">
+						<?php array_map( $pura_plan_card, $pura_other_plans ); ?>
+					</div>
+				</div>
 			</div>
-			<label class="inscription-addon" data-inscription-addon hidden>
-				<input type="checkbox" name="add_inscription" value="1" />
-				<span><?php echo esc_html( sprintf( __( 'Agregar inscripción (+%s) — para alumnos de nuevo ingreso.', 'pura' ), $pura_money( $pura_addon ) ) ); ?></span>
-			</label>
-			<label class="field field--full inscription-trial-date" data-inscription-trial hidden>
-				<span><?php esc_html_e( 'Fecha de tu Clase de Prueba *', 'pura' ); ?></span>
-				<input type="date" name="trial_date" data-inscription-trial-input />
-			</label>
+			<div class="expander" data-inscription-addon>
+				<div class="expander__inner">
+					<label class="inscription-addon">
+						<input type="checkbox" name="add_inscription" value="1" disabled />
+						<span><?php echo esc_html( sprintf( __( 'Agregar inscripción (+%s) — para alumnos de nuevo ingreso.', 'pura' ), $pura_money( $pura_addon ) ) ); ?></span>
+					</label>
+				</div>
+			</div>
 		</fieldset>
 
 		<fieldset class="inscription-block" data-inscription-student>
@@ -121,7 +154,7 @@ $wrapper = get_block_wrapper_attributes( array( 'class' => 'inscription-layout' 
 				<label class="field"><span><?php esc_html_e( 'Apellidos *', 'pura' ); ?></span><input type="text" name="last_name" autocomplete="family-name" required /></label>
 				<label class="field"><span><?php esc_html_e( 'Fecha de nacimiento *', 'pura' ); ?></span><input type="date" name="dob" required /></label>
 				<label class="field"><span><?php esc_html_e( 'Nombre del padre/madre/tutor (si es menor de edad)', 'pura' ); ?></span><input type="text" name="parent_name" autocomplete="name" /></label>
-				<label class="field field--full"><span><?php esc_html_e( 'Dirección *', 'pura' ); ?></span><input type="text" name="address" autocomplete="street-address" required /></label>
+				<label class="field field--full" data-inscription-address><span><?php esc_html_e( 'Dirección *', 'pura' ); ?></span><input type="text" name="address" autocomplete="street-address" required /></label>
 				<label class="field"><span><?php esc_html_e( 'Correo electrónico *', 'pura' ); ?></span><input type="email" name="email" autocomplete="email" required /></label>
 				<label class="field"><span><?php esc_html_e( 'Teléfono *', 'pura' ); ?></span><input type="tel" name="phone" autocomplete="tel" required /></label>
 				<label class="field"><span><?php esc_html_e( 'Teléfono del padre/tutor', 'pura' ); ?></span><input type="tel" name="parent_phone" /></label>
@@ -162,7 +195,14 @@ $wrapper = get_block_wrapper_attributes( array( 'class' => 'inscription-layout' 
 			</span>
 		</div>
 
-		<button type="submit" class="btn btn--primary inscription-submit" data-inscription-submit><?php esc_html_e( 'Continuar al pago', 'pura' ); ?></button>
+		<button type="submit" class="btn btn--primary inscription-submit" data-inscription-submit>
+			<span data-inscription-submit-label><?php esc_html_e( 'Continuar al pago', 'pura' ); ?></span>
+			<span class="btn-morph" aria-hidden="true">
+				<svg class="btn-morph__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+				<svg class="btn-morph__spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="9" stroke-dasharray="38 60" /></svg>
+			</span>
+		</button>
+		<span class="visually-hidden" role="status" data-inscription-status></span>
 		<p class="store-footnote"><?php echo esc_html( $pura_text( 'footnote', '' ) ); ?></p>
 	</form>
 </div>

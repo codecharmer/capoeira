@@ -48,7 +48,7 @@ $pura_logo = esc_url( get_theme_file_uri( 'assets/images/pura-capoeira-logo.png'
 			<!-- wp:buttons {"className":"hero__ctas"} -->
 			<div class="wp-block-buttons hero__ctas">
 				<!-- wp:button -->
-				<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="/inscripciones/">Agenda tu primera clase</a></div>
+				<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="/inscripciones/?plan=trial">Agenda tu primera clase</a></div>
 				<!-- /wp:button -->
 				<!-- wp:button {"className":"is-style-secondary"} -->
 				<div class="wp-block-button is-style-secondary"><a class="wp-block-button__link wp-element-button" href="/clases/">Ver clases</a></div>

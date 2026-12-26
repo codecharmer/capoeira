@@ -257,4 +257,26 @@ final class ContentMigrationsTest extends TestCase {
 		$this->assertSame( array(), $out[1]['innerBlocks'] );
 		$this->assertSame( array( '<section id="agendar-clase">', '</section>' ), $out[1]['innerContent'] );
 	}
+
+	public function test_booking_links_preselect_the_trial_once(): void {
+		$old = '<a class="wp-block-button__link" href="/inscripciones/">Agenda tu primera clase</a>'
+			. '<a class="wp-block-button__link" href="/inscripciones/">Agendar Adultos</a>'
+			. '<a class="wp-block-button__link" href="/inscripciones/">Agendar Kids</a>'
+			. '<a class="wp-block-button__link" href="/inscripciones/">Inscríbete en línea</a>';
+
+		$updated = Content_Migrations::preselect_trial_in_links( $old );
+
+		$this->assertStringContainsString( 'href="/inscripciones/?plan=trial">Agenda tu primera clase</a>', $updated );
+		$this->assertStringContainsString( 'href="/inscripciones/?plan=trial&amp;group=adult">Agendar Adultos</a>', $updated );
+		$this->assertStringContainsString( 'href="/inscripciones/?plan=trial&amp;group=kids">Agendar Kids</a>', $updated );
+		$this->assertStringContainsString( 'href="/inscripciones/">Inscríbete en línea</a>', $updated, 'The enrollment button keeps all packages open.' );
+		$this->assertSame( $updated, Content_Migrations::preselect_trial_in_links( $updated ), 'Running it again changes nothing.' );
+	}
+
+	public function test_theme_booking_buttons_already_preselect_the_trial(): void {
+		foreach ( array( 'contacto', 'clases-cards', 'cta-trial' ) as $slug ) {
+			$markup = $this->pattern_markup( $slug );
+			$this->assertSame( $markup, Content_Migrations::preselect_trial_in_links( $markup ), $slug );
+		}
+	}
 }

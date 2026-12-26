@@ -32,6 +32,7 @@ final class Content_Migrations {
 		'create_trial_thanks_page',
 		'trial_campaign_2026_11',
 		'trial_section_anchor_2026_11',
+		'trial_booking_links_2026_12',
 	);
 
 	/** Slug, pattern and copy of the page a student lands on after booking a trial class. */
@@ -74,10 +75,15 @@ final class Content_Migrations {
 		. '</div>' . "\n"
 		. '<!-- /wp:group -->';
 
-	/** The /clases booking buttons preselect the trial package for their group on /inscripciones. */
+	/** The per-group booking buttons preselect the trial package for their group on /inscripciones. */
 	private const TRIAL_BUTTON_LINKS = array(
 		'href="/inscripciones/">Agendar Adultos</a>' => 'href="/inscripciones/?plan=trial&amp;group=adult">Agendar Adultos</a>',
 		'href="/inscripciones/">Agendar Kids</a>'    => 'href="/inscripciones/?plan=trial&amp;group=kids">Agendar Kids</a>',
+	);
+
+	/** The home page's main button opens the form with the trial package chosen. */
+	private const HOME_BOOKING_LINK = array(
+		'href="/inscripciones/">Agenda tu primera clase</a>' => 'href="/inscripciones/?plan=trial">Agenda tu primera clase</a>',
 	);
 
 	private const HOME_TRIAL_PRICE = '<!-- wp:heading {"level":3,"className":"info-card__title","style":{"spacing":{"margin":{"top":"2rem"}}}} --><h3 class="wp-block-heading info-card__title" style="margin-top:2rem">Clase de prueba</h3><!-- /wp:heading -->' . "\n"
@@ -504,6 +510,24 @@ final class Content_Migrations {
 	 */
 	private function trial_section_anchor_2026_11(): void {
 		$this->transform_page( get_page_by_path( 'clases' ), array( self::class, 'add_trial_copy_to_clases' ) );
+	}
+
+	/**
+	 * The booking buttons on the home and contact pages lost the visitor's choice: they opened the
+	 * form with no package selected. Point them at the trial package, like the ones on /clases.
+	 */
+	private function trial_booking_links_2026_12(): void {
+		$front_id = (int) get_option( 'page_on_front', 0 );
+		$home     = $front_id ? get_post( $front_id ) : null;
+		$this->transform_page( $home ?: get_page_by_path( 'inicio' ), array( self::class, 'preselect_trial_in_links' ) );
+		$this->transform_page( get_page_by_path( 'contacto' ), array( self::class, 'preselect_trial_in_links' ) );
+	}
+
+	/**
+	 * Booking buttons that open the form get the trial package (and their group). Pure, for tests.
+	 */
+	public static function preselect_trial_in_links( string $content ): string {
+		return strtr( $content, self::TRIAL_BUTTON_LINKS + self::HOME_BOOKING_LINK );
 	}
 
 	/**

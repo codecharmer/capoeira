@@ -71,6 +71,25 @@ if ( ! function_exists( 'pura_schedule' ) ) {
 	}
 }
 
+if ( ! function_exists( 'pura_trial_schedule' ) ) {
+	/**
+	 * What the browser needs to offer the next class days of a trial class. The dates themselves are
+	 * worked out in the browser: the page cache would serve yesterday's.
+	 *
+	 * @return array{classes:array<string,array<int,array{weekday:int,start:string,end:string}>>,closed:string[],timezone:string}
+	 */
+	function pura_trial_schedule(): array {
+		return array(
+			'classes'  => array(
+				'adult' => Pura\Core\Schedule::classes( 'adult' ),
+				'kids'  => Pura\Core\Schedule::classes( 'kids' ),
+			),
+			'closed'   => Pura\Core\Schedule::closed_dates(),
+			'timezone' => wp_timezone_string(),
+		);
+	}
+}
+
 if ( ! function_exists( 'pura_whatsapp_url' ) ) {
 	function pura_whatsapp_url( string $text = '' ): string {
 		return Pura\Core\Settings::whatsapp_url( $text );
