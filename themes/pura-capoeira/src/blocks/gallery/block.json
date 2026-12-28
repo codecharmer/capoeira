@@ -2,11 +2,11 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "pura/gallery",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"title": "Galería de videos",
 	"category": "pura",
 	"icon": "video-alt3",
-	"description": "Videos con filtros por categoría. Los videos se gestionan en Pura Capoeira → Videos.",
+	"description": "Videos que se reproducen en la página, con filtros por categoría. Se gestionan en Pura Capoeira → Videos.",
 	"textdomain": "pura",
 	"attributes": {
 		"showFilters": { "type": "boolean", "default": true },
@@ -27,5 +27,6 @@
 	},
 	"editorScript": "file:./index.js",
 	"viewScript": "file:./view.js",
+	"style": "file:./style-index.css",
 	"render": "file:./render.php"
 }

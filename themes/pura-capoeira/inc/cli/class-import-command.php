@@ -392,6 +392,88 @@ final class Pura_Theme_Import_Command {
 		WP_CLI::log( "gallery: created {$created}, skipped {$skipped}." );
 	}
 
+	/**
+	 * Import finished class videos into the gallery, as drafts.
+	 *
+	 * A draft only keeps the card off the gallery page: the video file is public as soon as it is in
+	 * the media library. List only videos whose people have agreed to appear.
+	 *
+	 * The folder holds the video files, their cover images and a clips.json listing them:
+	 * [ { "file": "a.mp4", "poster": "a.jpg", "title": "…", "date": "2026-10-27", "categories": [ "Clases" ] } ]
+	 * A video already imported is skipped, so the command can be run again after adding files.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <folder>
+	 * : Folder with clips.json and the files it names.
+	 *
+	 * @param string[]              $args       Positional args.
+	 * @param array<string, string> $assoc_args Named args.
+	 */
+	public function clips( array $args, array $assoc_args ): void {
+		$folder   = rtrim( $args[0], '/' );
+		$manifest = $folder . '/clips.json';
+		$clips    = is_readable( $manifest ) ? json_decode( (string) file_get_contents( $manifest ), true ) : null; // phpcs:ignore WordPressVIPMinimum.Performance.FetchingRemoteData.FileGetContentsUnknown -- local file.
+		if ( ! is_array( $clips ) ) {
+			WP_CLI::error( "clips: {$manifest} is missing or is not valid JSON." );
+		}
+		$this->require_media_functions();
+
+		$created = 0;
+		foreach ( $clips as $clip ) {
+			$file     = basename( (string) $clip['file'] );
+			$title    = sanitize_text_field( (string) $clip['title'] );
+			$existing = get_posts(
+				array(
+					'post_type'      => 'gallery_video',
+					'post_status'    => 'any',
+					'posts_per_page' => 1,
+					'fields'         => 'ids',
+					'meta_key'       => '_pura_import_key', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one-off import.
+					'meta_value'     => 'clip:' . $file, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+				)
+			);
+			if ( $existing ) {
+				WP_CLI::log( "clips: {$file} is already #{$existing[0]}; skipped." );
+				continue;
+			}
+
+			$video  = $this->import_local_file( $folder . '/' . $file, $title );
+			$poster = $this->import_local_file( $folder . '/' . basename( (string) $clip['poster'] ), $title );
+			if ( ! $video || ! $poster ) {
+				WP_CLI::warning( "clips: {$file} skipped, its video or cover could not be imported." );
+				continue;
+			}
+
+			// Both dates: a draft without the GMT one is re-dated to the moment it is published.
+			$date = $clip['date'] . ' 12:00:00';
+			$id   = wp_insert_post(
+				array(
+					'post_type'     => 'gallery_video',
+					'post_status'   => 'draft',
+					'post_title'    => $title,
+					'post_date'     => $date,
+					'post_date_gmt' => get_gmt_from_date( $date ),
+					'meta_input'    => array(
+						'_pura_import_key' => 'clip:' . $file,
+						'pura_video_url'   => (string) wp_get_attachment_url( $video ),
+					),
+				),
+				true
+			);
+			if ( is_wp_error( $id ) ) {
+				WP_CLI::warning( "clips: {$file}: " . $id->get_error_message() );
+				continue;
+			}
+			wp_set_object_terms( $id, array_map( 'sanitize_text_field', (array) $clip['categories'] ), 'gallery_category' );
+			set_post_thumbnail( $id, $poster );
+			++$created;
+			WP_CLI::log( "clips: {$title} → #{$id} (draft)" );
+		}
+
+		WP_CLI::success( "clips: {$created} draft(s) created. Review and publish them in Pura Capoeira → Videos." );
+	}
+
 	// ---- Helpers -------------------------------------------------------------------------
 
 	/**

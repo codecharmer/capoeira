@@ -9,6 +9,7 @@ import {
 } from '@wordpress/components';
 import ServerSideRender from '@wordpress/server-side-render';
 import metadata from './block.json';
+import './style.css';
 
 function Edit( { attributes, setAttributes } ) {
 	return (
