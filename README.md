@@ -59,6 +59,23 @@ Todo se edita en el admin: copia de las páginas (bloques y patrones), horarios,
 datos de contacto y redes (**Pura Capoeira → Ajustes**), videos de la galería (**Pura Capoeira →
 Videos**), inscripciones y alumnos (**Pura Capoeira → Inscripciones / Alumnos**).
 
+### Videos de la galería
+
+Un video subido a la biblioteca de medios (MP4, H.264) se reproduce en la misma página; un enlace a
+iCloud o YouTube se abre en otra pestaña. Para uno solo: **Videos → Añadir video → Elegir o subir
+video**, más su miniatura. Para varios, una carpeta con los videos, sus portadas y un `clips.json`:
+
+```bash
+wp pura-theme import clips /ruta/a/la/carpeta   # crea borradores; se puede repetir sin duplicar
+```
+
+```json
+[ { "file": "clase.mp4", "poster": "clase.jpg", "title": "Ginga y esquivas", "date": "2026-10-06", "categories": [ "Clases" ] } ]
+```
+
+El borrador solo oculta la tarjeta: el archivo ya es público en cuanto se sube o se importa. Confirma
+**antes** el permiso de quienes aparecen, y el de madre, padre o tutor si son menores.
+
 ## Privacidad, cookies y cuentas de alumnos
 
 - **Aviso de Privacidad** (`/aviso-de-privacidad/`): patrón `page-aviso-de-privacidad` importado como

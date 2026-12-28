@@ -2,7 +2,8 @@
 /**
  * `gallery_video` post type + `gallery_category` taxonomy. Replaces data/gallery.json.
  *
- * Videos link out (iCloud, YouTube…), so the type has no single view.
+ * A video is either a file in the media library, which plays on the gallery page, or a link out
+ * (iCloud, YouTube…). The type has no single view.
  *
  * @package Pura\Core
  */
@@ -88,14 +89,15 @@ final class Gallery_Post_Type {
 
 		add_action( 'add_meta_boxes_' . self::POST_TYPE, array( $this, 'add_meta_box' ) );
 		add_action( 'save_post_' . self::POST_TYPE, array( $this, 'save_meta' ), 10, 2 );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_media_picker' ) );
 		add_filter( 'manage_' . self::POST_TYPE . '_posts_columns', array( $this, 'columns' ) );
 		add_action( 'manage_' . self::POST_TYPE . '_posts_custom_column', array( $this, 'column_content' ), 10, 2 );
 	}
 
 	public function add_meta_box(): void {
 		add_meta_box(
-			'pura_video_url',
-			__( 'Enlace del video', 'pura' ),
+			'pura_video',
+			__( 'Video', 'pura' ),
 			array( $this, 'render_meta_box' ),
 			self::POST_TYPE,
 			'normal',
@@ -111,8 +113,27 @@ final class Gallery_Post_Type {
 			<label for="pura_video_url" class="screen-reader-text"><?php esc_html_e( 'URL del video', 'pura' ); ?></label>
 			<input type="url" id="pura_video_url" name="<?php echo esc_attr( self::META_URL ); ?>" class="large-text code" value="<?php echo esc_attr( $url ); ?>" placeholder="https://" />
 		</p>
-		<p class="description"><?php esc_html_e( 'Enlace al video o al álbum compartido. La miniatura se toma de la imagen destacada.', 'pura' ); ?></p>
+		<p><button type="button" class="button" id="pura_video_pick"><?php esc_html_e( 'Elegir o subir video', 'pura' ); ?></button></p>
+		<p class="description"><?php esc_html_e( 'Un video subido aquí (MP4) se reproduce en la página de la galería. Un enlace a iCloud o YouTube se abre en otra pestaña. La portada es la miniatura.', 'pura' ); ?></p>
 		<?php
+	}
+
+	public function enqueue_media_picker(): void {
+		$screen = get_current_screen();
+		if ( ! $screen || 'post' !== $screen->base || self::POST_TYPE !== $screen->post_type ) {
+			return;
+		}
+
+		wp_enqueue_media();
+		wp_enqueue_script( 'pura-video-picker', PURA_CORE_URL . 'assets/js/video-picker.js', array( 'media-editor' ), PURA_CORE_VERSION, true );
+		wp_localize_script(
+			'pura-video-picker',
+			'puraVideoPicker',
+			array(
+				'title'  => __( 'Elegir video', 'pura' ),
+				'button' => __( 'Usar este video', 'pura' ),
+			)
+		);
 	}
 
 	public function save_meta( int $post_id, \WP_Post $post ): void {
