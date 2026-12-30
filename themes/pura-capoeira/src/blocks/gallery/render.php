@@ -11,10 +11,8 @@
 
 declare( strict_types=1 );
 
-$show_filters  = ! isset( $attributes['showFilters'] ) || ! empty( $attributes['showFilters'] );
-$limit         = max( 1, min( 200, (int) ( $attributes['limit'] ?? 48 ) ) );
-$fallback_url  = esc_url_raw( (string) ( $attributes['fallbackUrl'] ?? '' ) );
-$fallback_text = (string) ( $attributes['fallbackText'] ?? '' );
+$show_filters = ! isset( $attributes['showFilters'] ) || ! empty( $attributes['showFilters'] );
+$limit        = max( 1, min( 200, (int) ( $attributes['limit'] ?? 48 ) ) );
 
 $videos = post_type_exists( 'gallery_video' ) ? get_posts(
 	array(
@@ -125,16 +123,13 @@ $has_player      = false;
 				</li>
 			<?php endif; ?>
 		</ul>
-	<?php elseif ( '' !== $fallback_url ) : ?>
+	<?php else : ?>
 		<div class="gallery-fallback">
-			<h2 class="gallery-fallback__title"><?php esc_html_e( 'Nuestros videos están en iCloud', 'pura' ); ?></h2>
-			<p><?php esc_html_e( 'Abre el álbum para ver clases, rodas, entrenamientos y eventos.', 'pura' ); ?></p>
-			<a class="btn btn--blue" href="<?php echo esc_url( $fallback_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $fallback_text ); ?></a>
+			<h2 class="gallery-fallback__title"><?php esc_html_e( 'Pronto habrá videos aquí', 'pura' ); ?></h2>
+			<?php if ( '' !== $trial_url ) : ?>
+				<a class="btn btn--primary" href="<?php echo esc_url( $trial_url ); ?>"><?php esc_html_e( 'Agenda tu clase de prueba', 'pura' ); ?></a>
+			<?php endif; ?>
 		</div>
-	<?php endif; ?>
-
-	<?php if ( $videos && '' !== $fallback_url ) : ?>
-		<p class="gallery-album"><a href="<?php echo esc_url( $fallback_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $fallback_text ); ?> <span aria-hidden="true">↗</span></a></p>
 	<?php endif; ?>
 
 	<?php if ( $has_player ) : ?>
