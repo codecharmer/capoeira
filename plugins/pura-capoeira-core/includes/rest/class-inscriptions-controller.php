@@ -41,6 +41,16 @@ final class Inscriptions_Controller extends Base_Controller {
 
 		register_rest_route(
 			self::NAMESPACE,
+			'/inscriptions/schedule',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'schedule' ),
+				'permission_callback' => '__return_true',
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
 			'/inscriptions/validate-promo',
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
@@ -126,6 +136,18 @@ final class Inscriptions_Controller extends Base_Controller {
 			),
 			200,
 			array( 'Cache-Control' => 'public, max-age=300' )
+		);
+	}
+
+	/**
+	 * Class days as they are right now. The page cache can serve the form with an older schedule for
+	 * as long as it keeps the page, so a day closed in the settings would still be offered.
+	 */
+	public function schedule(): WP_REST_Response {
+		return $this->ok(
+			array( 'schedule' => pura_trial_schedule() ),
+			200,
+			array( 'Cache-Control' => 'no-store, private' )
 		);
 	}
 

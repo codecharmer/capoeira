@@ -43,6 +43,32 @@ async function postJson( path, payload ) {
 	return { res, json };
 }
 
+/**
+ * The schedule as it is now: the page itself may come from the server's page cache. The changing
+ * parameter keeps this request out of that cache whatever its rules are.
+ *
+ * @return {Promise<Object|null>} Schedule, or null when it could not be read.
+ */
+async function fetchSchedule() {
+	try {
+		const url = new URL(
+			restUrl( 'inscriptions/schedule' ),
+			window.location.href
+		);
+		url.searchParams.set( 't', String( Date.now() ) );
+		const res = await fetch( url, {
+			credentials: 'omit',
+			headers: { Accept: 'application/json' },
+		} );
+		const json = await res.json();
+		return res.ok && json.ok && json.schedule?.classes
+			? json.schedule
+			: null;
+	} catch ( _err ) {
+		return null;
+	}
+}
+
 const prefersReducedMotion = () =>
 	!! window.matchMedia?.( '(prefers-reduced-motion: reduce)' ).matches;
 
@@ -361,6 +387,18 @@ function initInscription( root ) {
 		trialFallback.hidden = !! days.length;
 		trialInput.disabled = !! days.length;
 		trialInput.min = new Date().toISOString().slice( 0, 10 );
+	}
+
+	// The days in the page show at once; they only change when the server knows better.
+	async function refreshSchedule() {
+		const schedule = await fetchSchedule();
+		if (
+			schedule &&
+			JSON.stringify( schedule ) !== JSON.stringify( config.schedule )
+		) {
+			config.schedule = schedule;
+			renderTrialDays();
+		}
 	}
 
 	function updateTrialUi() {
@@ -690,6 +728,7 @@ function initInscription( root ) {
 	window.addEventListener( 'pageshow', ( e ) => {
 		if ( e.persisted ) {
 			setBusy( false );
+			refreshSchedule();
 		}
 	} );
 
@@ -753,6 +792,7 @@ function initInscription( root ) {
 	updateModeUi();
 	applyPlanPrices( effectivePlans() );
 	updateSummary();
+	refreshSchedule();
 
 	// Someone who came to book a trial class starts at the form, with the other packages folded.
 	if ( presetPlan === 'trial' && isTrial() ) {
