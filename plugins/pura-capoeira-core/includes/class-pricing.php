@@ -41,10 +41,6 @@ final class Pricing {
 		return max( 0, (int) Settings::get( 'trial_price', 20000 ) );
 	}
 
-	public static function addon_cents(): int {
-		return self::inscription_fee_cents();
-	}
-
 	/**
 	 * Monthly rate for a group, optionally under the current-student promo.
 	 */

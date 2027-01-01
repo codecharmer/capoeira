@@ -24,8 +24,8 @@ final class Stripe_Client {
 
 	private string $secret_key;
 
-	public function __construct( ?string $secret_key = null ) {
-		$this->secret_key = $secret_key ?? Settings::get_secret( 'stripe_secret_key' );
+	public function __construct() {
+		$this->secret_key = Settings::get_secret( 'stripe_secret_key' );
 	}
 
 	public function is_configured(): bool {
@@ -45,13 +45,6 @@ final class Stripe_Client {
 	 */
 	public function get_event( string $event_id ) {
 		return $this->request( 'GET', 'events/' . rawurlencode( $event_id ) );
-	}
-
-	/**
-	 * @return array<string, mixed>|WP_Error
-	 */
-	public function get_checkout_session( string $session_id ) {
-		return $this->request( 'GET', 'checkout/sessions/' . rawurlencode( $session_id ) );
 	}
 
 	/**

@@ -15,6 +15,7 @@ namespace Pura\Core\Rest;
 use Pura\Core\Http\Printful_Client;
 use Pura\Core\Http\Printful_Client_Interface;
 use Pura\Core\Http\Stripe_Client;
+use Pura\Core\Inscription_Checkout;
 use Pura\Core\Settings;
 use WP_Error;
 use WP_REST_Request;
@@ -273,13 +274,12 @@ final class Store_Controller extends Base_Controller {
 		}
 
 		$page_url = Settings::page_url( 'store' );
-		$sep      = str_contains( $page_url, '?' ) ? '&' : '?';
 
 		$session = $stripe->create_checkout_session(
 			array(
 				'mode'                 => 'payment',
-				'success_url'          => $page_url . $sep . 'checkout=success&session_id={CHECKOUT_SESSION_ID}',
-				'cancel_url'           => $page_url . $sep . 'checkout=cancel',
+				'success_url'          => Inscription_Checkout::return_url( $page_url, 'checkout', 'success' ) . '&session_id={CHECKOUT_SESSION_ID}',
+				'cancel_url'           => Inscription_Checkout::return_url( $page_url, 'checkout', 'cancel' ),
 				'customer_email'       => $recipient['email'],
 				'client_reference_id'  => (string) $printful_order_id,
 				'payment_method_types' => array( 'card' ),
@@ -419,13 +419,6 @@ final class Store_Controller extends Base_Controller {
 		$m = (float) Settings::get( 'price_multiplier', 1.0 );
 
 		return $m > 0 ? $m : 1.0;
-	}
-
-	private function from_error( WP_Error $error ): WP_REST_Response {
-		$data   = $error->get_error_data();
-		$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : 502;
-
-		return $this->error( $error->get_error_message(), $status );
 	}
 
 	/**

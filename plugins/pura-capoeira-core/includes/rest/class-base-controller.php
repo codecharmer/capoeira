@@ -62,24 +62,47 @@ abstract class Base_Controller {
 	 */
 	protected function public_permission( string $bucket, int $limit, int $window = 600 ): callable {
 		return static function ( WP_REST_Request $request ) use ( $bucket, $limit, $window ) {
-			if ( 'POST' === $request->get_method() ) {
-				$content_type = (string) $request->get_header( 'content-type' );
-				if ( false === stripos( $content_type, 'application/json' ) ) {
-					return new WP_Error( 'pura_bad_content_type', 'Se esperaba application/json.', array( 'status' => 415 ) );
-				}
-
-				$honeypot = $request->get_param( 'website' );
-				if ( is_string( $honeypot ) && '' !== trim( $honeypot ) ) {
-					return new WP_Error( 'pura_rejected', 'Solicitud rechazada.', array( 'status' => 400 ) );
-				}
+			$json = self::require_json( $request );
+			if ( is_wp_error( $json ) ) {
+				return $json;
 			}
 
-			if ( ! Rate_Limiter::check( $bucket, Rate_Limiter::client_key(), $limit, $window ) ) {
-				return new WP_Error( 'pura_rate_limited', 'Demasiadas solicitudes. Intenta de nuevo en unos minutos.', array( 'status' => 429 ) );
+			$honeypot = $request->get_param( 'website' );
+			if ( 'POST' === $request->get_method() && is_string( $honeypot ) && '' !== trim( $honeypot ) ) {
+				return new WP_Error( 'pura_rejected', 'Solicitud rechazada.', array( 'status' => 400 ) );
 			}
 
-			return true;
+			return self::rate_limit( $bucket, Rate_Limiter::client_key(), $limit, $window );
 		};
+	}
+
+	/**
+	 * A POST must carry a JSON body.
+	 *
+	 * @return true|WP_Error
+	 */
+	protected static function require_json( WP_REST_Request $request ) {
+		if ( 'POST' !== $request->get_method() ) {
+			return true;
+		}
+		if ( false !== stripos( (string) $request->get_header( 'content-type' ), 'application/json' ) ) {
+			return true;
+		}
+
+		return new WP_Error( 'pura_bad_content_type', 'Se esperaba application/json.', array( 'status' => 415 ) );
+	}
+
+	/**
+	 * Count one request against a bucket for a caller (client IP key, or a user key).
+	 *
+	 * @return true|WP_Error
+	 */
+	protected static function rate_limit( string $bucket, string $key, int $limit, int $window = 600 ) {
+		if ( Rate_Limiter::check( $bucket, $key, $limit, $window ) ) {
+			return true;
+		}
+
+		return new WP_Error( 'pura_rate_limited', 'Demasiadas solicitudes. Intenta de nuevo en unos minutos.', array( 'status' => 429 ) );
 	}
 
 	/**
@@ -90,24 +113,59 @@ abstract class Base_Controller {
 	}
 
 	/**
+	 * Route argument: a single-line text field cut to a maximum length.
+	 *
+	 * @return array<string, mixed>
+	 */
+	protected function text_arg( int $max ): array {
+		return array(
+			'type'              => 'string',
+			'default'           => '',
+			'sanitize_callback' => static fn ( $value ) => mb_substr( sanitize_text_field( (string) $value ), 0, $max ),
+		);
+	}
+
+	/**
+	 * True for a real calendar date written as YYYY-MM-DD.
+	 */
+	protected function valid_date( string $date ): bool {
+		$parsed = \DateTimeImmutable::createFromFormat( '!Y-m-d', $date );
+
+		return $parsed instanceof \DateTimeImmutable && $parsed->format( 'Y-m-d' ) === $date;
+	}
+
+	/**
+	 * A WP_Error from a payment or fulfilment client, in the legacy `{ok:false, error}` shape.
+	 */
+	protected function from_error( WP_Error $error ): WP_REST_Response {
+		return $this->error( $error->get_error_message(), self::error_status( $error, 502 ) );
+	}
+
+	/**
+	 * HTTP status carried by a WP_Error, or the fallback when it has none.
+	 */
+	private static function error_status( WP_Error $error, int $fallback ): int {
+		$data = $error->get_error_data();
+
+		return is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : $fallback;
+	}
+
+	/**
 	 * Errors raised by permission callbacks or arg validation come back as WP_Error; keep the
 	 * legacy `{ok:false, error}` shape on those too.
 	 */
 	public static function shape_wp_error( $response, $handler, WP_REST_Request $request ) {
-		if ( $response instanceof WP_Error && str_starts_with( $request->get_route(), '/' . self::NAMESPACE . '/' ) ) {
-			$data   = $response->get_error_data();
-			$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : 400;
-
-			return new WP_REST_Response(
-				array(
-					'ok'    => false,
-					'error' => $response->get_error_message(),
-					'code'  => $response->get_error_code(),
-				),
-				$status
-			);
+		if ( ! $response instanceof WP_Error || ! str_starts_with( $request->get_route(), '/' . self::NAMESPACE . '/' ) ) {
+			return $response;
 		}
 
-		return $response;
+		return new WP_REST_Response(
+			array(
+				'ok'    => false,
+				'error' => $response->get_error_message(),
+				'code'  => $response->get_error_code(),
+			),
+			self::error_status( $response, 400 )
+		);
 	}
 }

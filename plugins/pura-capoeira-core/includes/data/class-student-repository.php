@@ -69,17 +69,6 @@ final class Student_Repository {
 	}
 
 	/**
-	 * Profile array (request-field naming) or null.
-	 *
-	 * @return array<string, string>|null
-	 */
-	public static function find_by_email( string $email ): ?array {
-		$id = self::find_id_by_email( $email );
-
-		return $id ? self::to_array( $id ) : null;
-	}
-
-	/**
 	 * @return array<string, string>
 	 */
 	public static function to_array( int $id ): array {

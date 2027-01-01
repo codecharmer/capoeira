@@ -18,7 +18,6 @@ use Pura\Core\Data\Inscription_Repository;
 use Pura\Core\Data\Student_Repository;
 use Pura\Core\Inscription_Checkout;
 use Pura\Core\Pricing;
-use Pura\Core\Rate_Limiter;
 use Pura\Core\Settings;
 use WP_Error;
 use WP_REST_Request;
@@ -128,9 +127,7 @@ final class Account_Controller extends Base_Controller {
 		);
 
 		if ( is_wp_error( $result ) ) {
-			$data = $result->get_error_data();
-
-			return $this->error( $result->get_error_message(), is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : 502 );
+			return $this->from_error( $result );
 		}
 
 		return $this->ok( $result );
@@ -229,28 +226,15 @@ final class Account_Controller extends Base_Controller {
 			if ( ! is_user_logged_in() ) {
 				return new WP_Error( 'pura_login_required', 'Inicia sesión para continuar.', array( 'status' => 401 ) );
 			}
-			if ( 'POST' === $request->get_method() ) {
-				$content_type = (string) $request->get_header( 'content-type' );
-				if ( false === stripos( $content_type, 'application/json' ) ) {
-					return new WP_Error( 'pura_bad_content_type', 'Se esperaba application/json.', array( 'status' => 415 ) );
-				}
+			$json = self::require_json( $request );
+			if ( is_wp_error( $json ) ) {
+				return $json;
 			}
-			if ( '' !== $bucket && ! Rate_Limiter::check( $bucket, 'user-' . get_current_user_id(), $limit, 600 ) ) {
-				return new WP_Error( 'pura_rate_limited', 'Demasiadas solicitudes. Intenta de nuevo en unos minutos.', array( 'status' => 429 ) );
+			if ( '' === $bucket ) {
+				return true;
 			}
 
-			return true;
+			return self::rate_limit( $bucket, 'user-' . get_current_user_id(), $limit );
 		};
-	}
-
-	/**
-	 * @return array<string, mixed>
-	 */
-	private function text_arg( int $max ): array {
-		return array(
-			'type'              => 'string',
-			'default'           => '',
-			'sanitize_callback' => static fn ( $value ) => mb_substr( sanitize_text_field( (string) $value ), 0, $max ),
-		);
 	}
 }

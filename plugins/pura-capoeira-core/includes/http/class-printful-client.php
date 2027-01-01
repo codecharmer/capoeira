@@ -19,9 +19,9 @@ final class Printful_Client implements Printful_Client_Interface {
 	private string $token;
 	private string $base_url;
 
-	public function __construct( ?string $token = null, ?string $base_url = null ) {
-		$this->token    = $token ?? Settings::get_secret( 'printful_api_key' );
-		$this->base_url = rtrim( $base_url ?? (string) apply_filters( 'pura_printful_base_url', 'https://api.printful.com' ), '/' );
+	public function __construct() {
+		$this->token    = Settings::get_secret( 'printful_api_key' );
+		$this->base_url = rtrim( (string) apply_filters( 'pura_printful_base_url', 'https://api.printful.com' ), '/' );
 	}
 
 	/**

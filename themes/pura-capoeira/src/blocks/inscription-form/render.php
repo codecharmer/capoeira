@@ -21,12 +21,12 @@ $pura_plans    = array(
 	'adult' => pura_inscription_plans( 'adult' ),
 	'kids'  => pura_inscription_plans( 'kids' ),
 );
-$pura_addon    = (float) Pura\Core\Pricing::to_pesos( Pura\Core\Pricing::addon_cents() );
+$pura_addon    = (float) Pura\Core\Pricing::to_pesos( Pura\Core\Pricing::inscription_fee_cents() );
 $pura_config   = array(
 	'currency'     => $pura_currency,
 	'addon_amount' => $pura_addon,
 	'plans'        => $pura_plans,
-	'schedule'     => function_exists( 'pura_trial_schedule' ) ? pura_trial_schedule() : null,
+	'schedule'     => pura_trial_schedule(),
 );
 $pura_uid      = wp_unique_id( 'pura-ins-' );
 $pura_text     = static fn ( string $key, string $default ) => (string) ( $attributes[ $key ] ?? $default );
@@ -53,7 +53,7 @@ $pura_plan_card = static function ( array $plan ) use ( $pura_money ): void {
 	<?php
 };
 
-$pura_account_url = function_exists( 'pura_account_url' ) ? pura_account_url() : home_url( '/cuenta/' );
+$pura_account_url = pura_account_url();
 $pura_login_url   = add_query_arg( 'redirect_to', rawurlencode( (string) get_permalink() ), $pura_account_url );
 
 $wrapper = get_block_wrapper_attributes( array( 'class' => 'inscription-layout' ) );
@@ -191,7 +191,7 @@ $wrapper = get_block_wrapper_attributes( array( 'class' => 'inscription-layout' 
 			<input type="checkbox" id="<?php echo esc_attr( $pura_uid ); ?>-privacy" name="privacy_accepted" value="1" required />
 			<span>
 				<label for="<?php echo esc_attr( $pura_uid ); ?>-privacy"><?php esc_html_e( 'He leído y acepto el', 'pura' ); ?></label>
-				<a href="<?php echo esc_url( function_exists( 'pura_theme_privacy_url' ) ? pura_theme_privacy_url() : home_url( '/aviso-de-privacidad/' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Aviso de Privacidad', 'pura' ); ?></a> *
+				<a href="<?php echo esc_url( pura_privacy_url() ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Aviso de Privacidad', 'pura' ); ?></a> *
 			</span>
 		</div>
 

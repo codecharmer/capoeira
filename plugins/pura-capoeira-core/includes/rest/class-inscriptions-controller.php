@@ -120,7 +120,7 @@ final class Inscriptions_Controller extends Base_Controller {
 			array(
 				'currency'     => (string) Settings::get( 'currency', 'MXN' ),
 				'group'        => $group,
-				'addon_amount' => Pricing::to_pesos( Pricing::addon_cents() ),
+				'addon_amount' => Pricing::to_pesos( Pricing::inscription_fee_cents() ),
 				'monthly'      => Pricing::to_pesos( Pricing::monthly_cents( $group ) ),
 				'plans'        => Pricing::plans_in_pesos( $group ),
 			),
@@ -145,7 +145,7 @@ final class Inscriptions_Controller extends Base_Controller {
 				'payment_optional' => $promo['payment_optional'],
 				'monthly'          => Pricing::to_pesos( Pricing::monthly_cents( $group, $promo['type'] ) ),
 				'group'            => $group,
-				'addon_amount'     => Pricing::to_pesos( Pricing::addon_cents() ),
+				'addon_amount'     => Pricing::to_pesos( Pricing::inscription_fee_cents() ),
 				'plans'            => Pricing::plans_in_pesos( $group, $promo['type'] ),
 			)
 		);
@@ -235,7 +235,7 @@ final class Inscriptions_Controller extends Base_Controller {
 		$amount = (int) $plan['amount'];
 		$label  = (string) $plan['label'];
 		if ( $add_addon && $plan['allow_addon'] ) {
-			$amount += Pricing::addon_cents();
+			$amount += Pricing::inscription_fee_cents();
 			$label  .= ' + inscripción';
 		}
 		if ( $promo['free'] ) {
@@ -317,9 +317,7 @@ final class Inscriptions_Controller extends Base_Controller {
 		);
 
 		if ( is_wp_error( $result ) ) {
-			$data = $result->get_error_data();
-
-			return $this->error( $result->get_error_message(), is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : 502 );
+			return $this->from_error( $result );
 		}
 
 		return $this->ok( $result );
@@ -335,22 +333,5 @@ final class Inscriptions_Controller extends Base_Controller {
 			'default'           => 'adult',
 			'sanitize_callback' => 'sanitize_text_field',
 		);
-	}
-
-	/**
-	 * @return array<string, mixed>
-	 */
-	private function text_arg( int $max ): array {
-		return array(
-			'type'              => 'string',
-			'default'           => '',
-			'sanitize_callback' => static fn ( $value ) => mb_substr( sanitize_text_field( (string) $value ), 0, $max ),
-		);
-	}
-
-	private function valid_date( string $date ): bool {
-		$dt = \DateTimeImmutable::createFromFormat( '!Y-m-d', $date );
-
-		return $dt instanceof \DateTimeImmutable && $dt->format( 'Y-m-d' ) === $date;
 	}
 }

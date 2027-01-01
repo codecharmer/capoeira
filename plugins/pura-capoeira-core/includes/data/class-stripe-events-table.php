@@ -93,16 +93,6 @@ final class Stripe_Events_Table {
 		self::set_status( $event_id, 'failed' );
 	}
 
-	public static function status( string $event_id ): ?string {
-		global $wpdb;
-		$table = self::table();
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$status = $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$table} WHERE event_id = %s", $event_id ) );
-
-		return null === $status ? null : (string) $status;
-	}
-
 	private static function set_status( string $event_id, string $status ): void {
 		global $wpdb;
 

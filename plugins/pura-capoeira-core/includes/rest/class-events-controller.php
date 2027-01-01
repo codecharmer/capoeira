@@ -200,21 +200,4 @@ final class Events_Controller extends Base_Controller {
 			)
 		);
 	}
-
-	private function valid_date( string $date ): bool {
-		$dt = \DateTimeImmutable::createFromFormat( '!Y-m-d', $date );
-
-		return $dt instanceof \DateTimeImmutable && $dt->format( 'Y-m-d' ) === $date;
-	}
-
-	/**
-	 * @return array<string, mixed>
-	 */
-	private function text_arg( int $max ): array {
-		return array(
-			'type'              => 'string',
-			'default'           => '',
-			'sanitize_callback' => static fn ( $value ) => mb_substr( sanitize_text_field( (string) $value ), 0, $max ),
-		);
-	}
 }
