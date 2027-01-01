@@ -20,8 +20,8 @@ final class Mock_Printful_Client implements Printful_Client_Interface {
 
 	private string $dir;
 
-	public function __construct( ?string $dir = null ) {
-		$this->dir = rtrim( $dir ?? PURA_CORE_DIR . 'tests/fixtures/printful', '/' );
+	public function __construct() {
+		$this->dir = PURA_CORE_DIR . 'tests/fixtures/printful';
 	}
 
 	public function get_products() {

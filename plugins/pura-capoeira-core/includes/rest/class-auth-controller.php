@@ -161,13 +161,7 @@ final class Auth_Controller extends Base_Controller {
 	 * @return callable(WP_REST_Request): (bool|WP_Error)
 	 */
 	private function rate_limited( string $bucket, int $limit ): callable {
-		return static function () use ( $bucket, $limit ) {
-			if ( ! Rate_Limiter::check( $bucket, Rate_Limiter::client_key(), $limit, 600 ) ) {
-				return new WP_Error( 'pura_rate_limited', 'Demasiadas solicitudes. Intenta de nuevo en unos minutos.', array( 'status' => 429 ) );
-			}
-
-			return true;
-		};
+		return static fn () => self::rate_limit( $bucket, Rate_Limiter::client_key(), $limit );
 	}
 
 	private function redirect( string $url, int $status ): WP_REST_Response {

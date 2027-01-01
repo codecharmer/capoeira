@@ -21,6 +21,7 @@ $pura_days       = array_values( array_filter( array_map( 'trim', explode( '|', 
 $pura_ask_shirt  = ! empty( $attributes['askShirtSize'] );
 $pura_footnote   = trim( (string) ( $attributes['footnote'] ?? '' ) );
 $pura_sizes      = array( 'XS', 'S', 'M', 'L', 'XL', 'XXL' );
+$pura_uid        = wp_unique_id( 'pura-event-' );
 $pura_config     = array(
 	'event'      => $pura_event_slug,
 	'event_name' => $pura_event_name,
@@ -100,7 +101,7 @@ $wrapper = get_block_wrapper_attributes( array( 'class' => 'inscription-layout e
 			<input type="checkbox" id="<?php echo esc_attr( $pura_uid ); ?>-privacy" name="privacy_accepted" value="1" required />
 			<span>
 				<label for="<?php echo esc_attr( $pura_uid ); ?>-privacy"><?php esc_html_e( 'He leído y acepto el', 'pura' ); ?></label>
-				<a href="<?php echo esc_url( function_exists( 'pura_theme_privacy_url' ) ? pura_theme_privacy_url() : home_url( '/aviso-de-privacidad/' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Aviso de Privacidad', 'pura' ); ?></a> *
+				<a href="<?php echo esc_url( pura_privacy_url() ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Aviso de Privacidad', 'pura' ); ?></a> *
 			</span>
 		</div>
 

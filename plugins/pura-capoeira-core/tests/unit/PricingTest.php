@@ -53,7 +53,7 @@ final class PricingTest extends TestCase {
 		}
 
 		self::assertSame( array( 'month', 'quarter', 'year' ), $allowed );
-		self::assertSame( 170000, Pricing::addon_cents() );
+		self::assertSame( 170000, Pricing::inscription_fee_cents() );
 	}
 
 	public function test_promo_resolution_is_case_insensitive(): void {

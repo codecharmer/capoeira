@@ -38,13 +38,6 @@ final class Mailer {
 			return false;
 		}
 
-		return self::notify( $data );
-	}
-
-	/**
-	 * @param array<string, mixed> $data Inscription data (see Inscription_Repository::to_array()).
-	 */
-	public static function notify( array $data ): bool {
 		$recipients = self::recipients();
 		if ( ! $recipients ) {
 			return false;

@@ -13,24 +13,7 @@ defined( 'ABSPATH' ) || exit;
 
 final class Plugin {
 
-	private static ?Plugin $instance = null;
-
-	private bool $booted = false;
-
-	public static function instance(): Plugin {
-		if ( null === self::$instance ) {
-			self::$instance = new self();
-		}
-
-		return self::$instance;
-	}
-
 	public function boot(): void {
-		if ( $this->booted ) {
-			return;
-		}
-		$this->booted = true;
-
 		add_action( 'init', array( $this, 'register_data' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'print_front_config' ), 5 );
 		( new Content_Migrations() )->register();
@@ -45,7 +28,7 @@ final class Plugin {
 
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 
-		if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( Cli\Cli::class ) ) {
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			Cli\Cli::register();
 		}
 	}
@@ -73,16 +56,14 @@ final class Plugin {
 		);
 
 		foreach ( $controllers as $class ) {
-			if ( class_exists( $class ) ) {
-				( new $class() )->register_routes();
-			}
+			( new $class() )->register_routes();
 		}
 
 		add_filter( 'rest_request_after_callbacks', array( Rest\Base_Controller::class, 'shape_wp_error' ), 10, 3 );
 	}
 
 	/**
-	 * `window.puraConfig` for the theme's view scripts: REST root, page URLs, contact details.
+	 * `window.puraConfig` for the theme's view scripts: REST root, currency, WhatsApp number.
 	 * Printed in <head> as an inline-only handle so deferred view scripts always find it.
 	 *
 	 * Also registers `pura-auth` (window.puraAuth): the browser-side helper that discovers the

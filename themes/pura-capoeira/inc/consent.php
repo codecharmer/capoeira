@@ -15,22 +15,6 @@ declare( strict_types=1 );
 defined( 'ABSPATH' ) || exit;
 
 /**
- * URL of the Aviso de Privacidad (WordPress privacy page, slug fallback).
- */
-function pura_theme_privacy_url(): string {
-	if ( function_exists( 'pura_privacy_url' ) ) {
-		return pura_privacy_url();
-	}
-
-	$url = get_privacy_policy_url();
-	if ( '' !== $url ) {
-		return $url;
-	}
-
-	return home_url( '/aviso-de-privacidad/' );
-}
-
-/**
  * Classic (non-module) footer script; `window.puraConsent` is available to block view scripts.
  */
 function pura_theme_enqueue_consent_script(): void {
@@ -49,7 +33,7 @@ add_action( 'wp_enqueue_scripts', 'pura_theme_enqueue_consent_script' );
  * Notice markup. Hidden until consent.js decides whether it was already acknowledged.
  */
 function pura_theme_consent_markup(): void {
-	$privacy_url = pura_theme_privacy_url();
+	$privacy_url = function_exists( 'pura_privacy_url' ) ? pura_privacy_url() : home_url( '/aviso-de-privacidad/' );
 	?>
 	<div id="pura-consent" class="consent" role="region" aria-label="<?php esc_attr_e( 'Aviso de cookies', 'pura' ); ?>" tabindex="-1" hidden data-consent-root>
 		<div class="consent__inner">

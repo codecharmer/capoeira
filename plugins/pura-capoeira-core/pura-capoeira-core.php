@@ -30,4 +30,4 @@ Pura\Core\Autoloader::register( PURA_CORE_DIR . 'includes' );
 register_activation_hook( __FILE__, array( Pura\Core\Activator::class, 'activate' ) );
 register_deactivation_hook( __FILE__, array( Pura\Core\Activator::class, 'deactivate' ) );
 
-Pura\Core\Plugin::instance()->boot();
+( new Pura\Core\Plugin() )->boot();

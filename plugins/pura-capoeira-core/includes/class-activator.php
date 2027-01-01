@@ -13,14 +13,11 @@ defined( 'ABSPATH' ) || exit;
 
 final class Activator {
 
-	public const DB_VERSION = '1';
-
 	public static function activate(): void {
 		Data\Stripe_Events_Table::install();
 
 		add_option( 'pura_settings', Settings::defaults(), '', true );
 		add_option( 'pura_secrets', array(), '', false );
-		update_option( 'pura_db_version', self::DB_VERSION, false );
 
 		( new Data\Gallery_Post_Type() )->register();
 		( new Data\Inscription_Post_Type() )->register();

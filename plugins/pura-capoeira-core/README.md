@@ -28,12 +28,7 @@ The plugin prints `window.puraConfig` in `<head>` on every front-end page:
 window.puraConfig = {
   restUrl: "https://example.com/wp-json/pura/v1/",
   currency: "MXN",
-  storeUrl: "https://example.com/tienda/",
-  inscriptionsUrl: "https://example.com/inscripciones/",
-  accountUrl: "https://example.com/cuenta/",
-  privacyUrl: "https://example.com/aviso-de-privacidad/",
   ajaxUrl: "https://example.com/wp-admin/admin-ajax.php",
-  providers: [{ id: "google", label: "Continuar con Google", startUrl: "…/auth/google/start" }],
   whatsapp: "18056385603"
 };
 ```
@@ -63,10 +58,10 @@ caching); rate limiting and a honeypot field (`website`) protect them instead.
 | `events/register` | POST | public, 5/10 min | `{event, event_name, days:[…], days_offered:[…], first_name, last_name, email, phone, dob, parent_name, parent_phone (required under 18), city, academy, teacher, graduation, started_year, years_training, shirt_size, emergency_name, emergency_phone, notes}` → `{ok, registration_id, message}`; `409 {ok:false, duplicate:true}` when the email already registered for that event |
 | `stripe/webhook` | POST | Stripe signature | `{received:true}` / `{received:true, duplicate:true}` / 400 / 500 |
 | `auth/{google\|apple}/start` | POST (HTML form) | public, 20/10 min | `redirect_to` (same-host only) → 302 to the provider. POST-only so a page cache can never replay a `state`. |
-| `auth/{google\|apple}/callback` | GET (Google) / POST (Apple `form_post`) | public, 30/10 min | 303 to `redirect_to`, or to `{accountUrl}?auth_error=denied\|state\|code\|exchange\|token\|admin_account\|user_create` |
+| `auth/{google\|apple}/callback` | GET (Google) / POST (Apple `form_post`) | public, 30/10 min | 303 to `redirect_to`, or to the account page with `?auth_error=denied\|state\|code\|exchange\|token\|admin_account\|user_create` |
 | `account/me` | GET | signed-in student (`X-WP-Nonce`) | `{ok, user:{displayName,email,privateEmail}, student\|null, inscriptions:[…], monthly:{amount,currency,group,label,currentStudent}\|null, logoutUrl, whatsappUrl}` |
 | `account/profile` | POST | signed-in + linked, 20/10 min | `{phone, emergency_phone, parent_name, parent_phone, address}` → same payload as `me`. Empty values do not blank stored ones. |
-| `account/pay-monthly` | POST | signed-in + linked, 10/10 min | `{}` → `{ok, url, inscription_id}` (Stripe Checkout for plan `month`; alumno-actual price once the student has a `paid`/`free` inscription). Return URLs `{accountUrl}?pago=success\|cancel`. |
+| `account/pay-monthly` | POST | signed-in + linked, 10/10 min | `{}` → `{ok, url, inscription_id}` (Stripe Checkout for plan `month`; alumno-actual price once the student has a `paid`/`free` inscription). Returns to the account page with `?pago=success\|cancel`. |
 | `admin/notify-status` | GET | `manage_options` | masked diagnostics |
 | `admin/test-notification` | POST | `manage_options` | sends a test mail |
 
@@ -99,8 +94,8 @@ Responses:
   linked student. (The old unverified lookup by typed email was removed: it let anyone register —
   and enumerate — using someone else's address.)
 
-Stripe return URLs are `{inscriptionsUrl}?inscription=success|cancel` and
-`{storeUrl}?checkout=success|cancel`; the view scripts strip those params after showing a banner.
+Stripe returns to the inscriptions page with `?inscription=success|cancel` and to the store page
+with `?checkout=success|cancel`; the view scripts strip those params after showing a banner.
 
 ## Data
 

@@ -184,34 +184,6 @@ final class Settings {
 		return 'PURA_' . strtoupper( $key );
 	}
 
-	/**
-	 * @param array<string, string> $values Secrets to store; empty strings are ignored.
-	 */
-	public static function update_secrets( array $values ): void {
-		$secrets = get_option( self::SECRETS, array() );
-		$secrets = is_array( $secrets ) ? $secrets : array();
-
-		foreach ( $values as $key => $value ) {
-			if ( ! in_array( $key, self::SECRET_KEYS, true ) ) {
-				continue;
-			}
-			if ( '' === $value ) {
-				continue;
-			}
-			$secrets[ $key ] = $value;
-		}
-
-		update_option( self::SECRETS, $secrets, false );
-	}
-
-	public static function delete_secret( string $key ): void {
-		$secrets = get_option( self::SECRETS, array() );
-		if ( is_array( $secrets ) && isset( $secrets[ $key ] ) ) {
-			unset( $secrets[ $key ] );
-			update_option( self::SECRETS, $secrets, false );
-		}
-	}
-
 	/** @var array<string, array{option:string,slug:string}> Pages the plugin links to. */
 	private const PAGES = array(
 		'store'        => array(
@@ -292,15 +264,10 @@ final class Settings {
 	 */
 	public static function public_config(): array {
 		return array(
-			'restUrl'         => esc_url_raw( rest_url( 'pura/v1/' ) ),
-			'currency'        => (string) self::get( 'currency', 'MXN' ),
-			'storeUrl'        => self::page_url( 'store' ),
-			'inscriptionsUrl' => self::page_url( 'inscriptions' ),
-			'accountUrl'      => self::page_url( 'account' ),
-			'privacyUrl'      => self::privacy_url(),
-			'ajaxUrl'         => admin_url( 'admin-ajax.php' ),
-			'providers'       => Auth\Providers::configured(),
-			'whatsapp'        => preg_replace( '/\D+/', '', (string) self::get( 'whatsapp_number', '' ) ),
+			'restUrl'  => esc_url_raw( rest_url( 'pura/v1/' ) ),
+			'currency' => (string) self::get( 'currency', 'MXN' ),
+			'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
+			'whatsapp' => preg_replace( '/\D+/', '', (string) self::get( 'whatsapp_number', '' ) ),
 		);
 	}
 }
